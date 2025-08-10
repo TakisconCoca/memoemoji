@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Memorama Emojis</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #2f2f2f;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px;
+    }
+    h1 {
+        margin: 10px 0 5px;
+    }
+    #subtitle {
+        font-size: 0.95rem;
+        color: #ccc;
+        text-align: center;
+        margin-bottom: 15px;
+        max-width: 400px;
+    }
+    #controls {
+        margin-bottom: 10px;
+    }
+    select, button {
+        padding: 5px 10px;
+        margin: 5px;
+        border-radius: 5px;
+        border: none;
+        cursor: pointer;
+    }
+    #game-board {
+        display: grid;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 15px;
+    }
+    .card {
+        width: 70px;
+        height: 70px;
+        background: #444;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        cursor: pointer;
+        border-radius: 10px;
+        user-select: none;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        transition: background 0.3s;
+    }
+    .flipped {
+        background: #fff;
+        color: black;
+    }
+    #ranking {
+        margin-top: 15px;
+        background: #444;
+        padding: 8px;
+        border-radius: 5px;
+        width: 80%;
+        max-width: 300px;
+        font-size: 0.6rem;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        text-align: center;
+    }
+    #final-message {
+        font-size: 0.8rem;
+        color: #fff;
+        margin-top: 15px;
+        font-weight: bold;
+        display: none;
+        text-align: center;
+    }
+    /* NUEVA TABLA DE RANKING */
+    #tabla-ranking {
+        width: 80%;
+        max-width: 320px;
+        margin: 20px auto 10px auto;
+        background: #444;
+        border-radius: 5px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        font-size: 0.6rem;
+        color: white;
+    }
+    #tabla-ranking h3 {
+        text-align: center;
+        margin-bottom: 10px;
+    }
+    #tabla-ranking table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    #tabla-ranking th, #tabla-ranking td {
+        border: 1px solid #555;
+        padding: 6px 8px;
+        text-align: center;
+        word-break: break-word;
+    }
+    #tabla-ranking th {
+        background-color: #333;
+    }
+    #tabla-ranking tbody tr:nth-child(even) {
+        background-color: #3a3a3a;
+    }
+    footer {
+        font-size: 0.8rem;
+        color: #aaa;
+        text-align: center;
+        margin-top: 20px;
+    }
+    @media (max-width: 600px) {
+        .card {
+            width: 50px;
+            height: 50px;
+            font-size: 1.5rem;
+        }
+    }
+</style>
+</head>
+<body>
+
+<h1>Memorama Emojis</h1>
+<div id="subtitle">🎯 Diviértete jugando: elige tu modo favorito, pon a prueba tu memoria y conquista el tablero.</div>
+
+<div id="controls">
+    <label for="level">Selecciona nivel:</label>
+    <select id="level">
+        <option value="basico">Básico</option>
+        <option value="medio">Medio</option>
+        <option value="avanzado">Avanzado</option>
+        <option value="leyenda">Leyenda</option>
+        <option value="legendario">Legendario</option>
+    </select>
+    <button onclick="startGame()">Iniciar Juego</button>
+    <button onclick="toggleMusic()">🎵 Música</button>
+</div>
+
+<div id="game-board"></div>
+<!-- BOTÓN DE REINICIO -->
+<div style="text-align: center; margin-top: 15px;">
+    <button id="resetButton" style="
+        padding: 10px 20px;
+        font-size: 16px;
+        background-color: #3a3a3a;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background 0.3s ease;
+    ">😪 Reiniciar</button>
+</div>
+
+<div id="ranking">
+    <h3>Progreso</h3>
+    <p>Tiempo: <span id="time">0</span> seg</p>
+    <p>Movimientos: <span id="moves">0</span></p>
+    <p>Pares encontrados: <span id="pairsFound">0</span>/<span id="totalPairs">0</span></p>
+    <p>Dificultad: <span id="difficulty">-</span></p>
+</div>
+
+<div id="final-message">Felicidades la NASA te está buscando. 😎🎉</div>
+
+<!-- NUEVA TABLA DE RANKING PERSONALIZADA -->
+<div id="tabla-ranking">
+    <h3>Ranking de jugadores</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Jugador</th>
+                <th>Dificultad</th>
+                <th>Tiempo (seg)</th>
+                <th>Movimientos</th>
+            </tr>
+        </thead>
+        <tbody id="tabla-ranking-body">
+            <!-- Aquí se llenará con JS -->
+        </tbody>
+    </table>
+</div>
+
+<!-- Contador de visitas -->
+<div id="visits" style="font-size:10px; color:#777; margin-top:5px;"></div>
+
+<footer>Diseño hecho por Takis</footer>
+
+<!-- Sonidos -->
+<audio id="soundFlip" src="https://www.soundjay.com/buttons/sounds/button-16.mp3" preload="auto"></audio>
+<audio id="soundMatch" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3" preload="auto"></audio>
+<audio id="soundWin" src="https://www.soundjay.com/misc/sounds/bell-ringing-04.mp3" preload="auto"></audio>
+
+<!-- Música ambiental -->
+<audio id="bgMusic" src="https://www.bensound.com/bensound-music/bensound-slowmotion.mp3" preload="auto" loop></audio>
+
+<script>
+let emojisLevels = {
+    basico: ["🍎","🍌","🍇","🍓"],
+    medio: ["🍎","🍌","🍇","🍓","🍒","🍉"],
+    avanzado: ["🍎","🍌","🍇","🍓","🍒","🍉","🥝","🍍"],
+    leyenda: ["🐶","🐱","🦊","🐻","🐼","🦁","🐯","🐸"],
+    legendario: ["🚗","🚕","🚙","🚌","🚎","🏎️","🚓","🚑","🚒","🚜"]
+};
+
+let firstCard, secondCard, lockBoard = false, moves = 0, timer, seconds = 0, pairsFound = 0, totalPairs = 0;
+
+function startGame(){
+    const level = document.getElementById("level").value;
+    document.getElementById("difficulty").textContent = level;
+    moves = 0; seconds = 0; pairsFound = 0;
+    document.getElementById("moves").textContent = moves;
+    document.getElementById("time").textContent = seconds;
+    document.getElementById("pairsFound").textContent = pairsFound;
+    document.getElementById("final-message").style.display = "none";
+
+    let emojis = [...emojisLevels[level]];
+    totalPairs = emojis.length;
+    document.getElementById("totalPairs").textContent = totalPairs;
+
+    let cardsArray = [...emojis, ...emojis].sort(() => 0.5 - Math.random());
+
+    let board = document.getElementById("game-board");
+    board.innerHTML = "";
+    board.style.gridTemplateColumns = `repeat(${Math.sqrt(cardsArray.length) > 3 ? Math.ceil(Math.sqrt(cardsArray.length)) : 4}, 1fr)`;
+
+    cardsArray.forEach(emoji => {
+        let card = document.createElement("div");
+        card.classList.add("card");
+        card.dataset.emoji = emoji;
+        card.addEventListener("click", flipCard);
+        board.appendChild(card);
+    });
+
+    clearInterval(timer);
+    timer = setInterval(() => {
+        seconds++;
+        document.getElementById("time").textContent = seconds;
+    }, 1000);
+
+    let music = document.getElementById("bgMusic");
+    music.volume = 0.3;
+    music.play().catch(() => {
+        console.log("La música no pudo iniciar automáticamente por políticas del navegador.");
+    });
+}
+
+function flipCard(){
+    if(lockBoard || this.classList.contains("flipped")) return;
+    this.textContent = this.dataset.emoji;
+    this.classList.add("flipped");
+
+    let flipSound = document.getElementById("soundFlip");
+    flipSound.currentTime = 0;
+    flipSound.play();
+
+    if(!firstCard){
+        firstCard = this;
+        return;
+    }
+    secondCard = this;
+    moves++;
+    document.getElementById("moves").textContent = moves;
+
+    checkMatch();
+}
+
+function checkMatch(){
+    if(firstCard.dataset.emoji === secondCard.dataset.emoji){
+        let matchSound = document.getElementById("soundMatch");
+        matchSound.currentTime = 0;
+        matchSound.play();
+        pairsFound++;
+        document.getElementById("pairsFound").textContent = pairsFound;
+        resetTurn();
+        if(pairsFound === totalPairs){
+            clearInterval(timer);
+            document.getElementById("final-message").style.display = "block";
+            let winSound = document.getElementById("soundWin");
+            winSound.currentTime = 0;
+            winSound.play();
+
+            let jugador = prompt("¡Ganaste! Ingresa tu nombre para el ranking:") || "Anónimo";
+            guardarEnRanking(jugador);
+            mostrarRanking();
+        }
+    } else {
+        lockBoard = true;
+        setTimeout(() => {
+            firstCard.textContent = "";
+            secondCard.textContent = "";
+            firstCard.classList.remove("flipped");
+            secondCard.classList.remove("flipped");
+            resetTurn();
+        }, 800);
+    }
+}
+
+function resetTurn(){
+    [firstCard, secondCard] = [null, null];
+    lockBoard = false;
+}
+
+function toggleMusic(){
+    let music = document.getElementById("bgMusic");
+    if(music.paused){
+        music.play();
+    } else {
+        music.pause();
+    }
+}
+
+document.getElementById("resetButton").addEventListener("click", () => {
+    startGame();
+});
+
+// Manejo ranking con localStorage
+function guardarEnRanking(nombre){
+    const nivel = document.getElementById("level").value;
+    const tiempoSegundos = seconds;
+    const movimientos = moves;
+
+    let ranking = JSON.parse(localStorage.getItem("rankingMemoramaEmojis") || "[]");
+
+    ranking.push({
+        jugador: nombre,
+        dificultad: nivel,
+        tiempo: tiempoSegundos,
+        movimientos: movimientos
+    });
+
+    if(ranking.length > 20) {
+        ranking = ranking.slice(ranking.length - 20);
+    }
+
+    localStorage.setItem("rankingMemoramaEmojis", JSON.stringify(ranking));
+}
+
+function mostrarRanking(){
+    let ranking = JSON.parse(localStorage.getItem("rankingMemoramaEmojis") || "[]");
+    const tbody = document.getElementById("tabla-ranking-body");
+    tbody.innerHTML = "";
+    ranking.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${r.jugador}</td><td>${r.dificultad}</td><td>${r.tiempo}</td><td>${r.movimientos}</td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+mostrarRanking();
+startGame();
+
+if(localStorage.getItem("visitasTakis")){
+    localStorage.setItem("visitasTakis", parseInt(localStorage.getItem("visitasTakis")) + 1);
+} else {
+    localStorage.setItem("visitasTakis", 1);
+}
+document.getElementById("visits").textContent = "Visitas: " + localStorage.getItem("visitasTakis");
+</script>
+
+</body>
+</html>
